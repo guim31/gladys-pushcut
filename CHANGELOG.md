@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+
 ### Added
 
 - One device per notification defined in the Pushcut app, found in the
@@ -26,4 +28,5 @@ the notes of the version's GitHub Release.
   refused or Pushcut cannot be reached.
 - Texts and documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-pushcut/commits/main
+[Unreleased]: https://github.com/guim31/gladys-pushcut/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-pushcut/releases/tag/v1.0.0
