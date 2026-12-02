@@ -1,169 +1,191 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widget "Pushcut" (manifest `widgets`, key `pushcut`): is the key
+// accepted and how many iOS devices receive the notifications, one button per
+// notification chosen in the settings (the push button of its device, so it
+// works through the standard device command), and a "Run a shortcut" button
+// opening a short form (Gladys 5.2+).
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// Budget of the core: 8 components, 2 texts, 4 buttons. Here: 1 status (or 1
+// caption), up to 3 notification buttons and the shortcut button.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { featureOf, notificationOf } from './devices.js';
+import { pick } from './texts.js';
 
-const logger = createLogger({ name: 'widgets' });
+export const WIDGET_KEY = 'pushcut';
+export const RUN_ACTION = 'run_shortcut';
+export const MAX_NOTIFICATION_BUTTONS = 3;
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const ACCOUNT_STATES = {
+  UNKNOWN: 'unknown',
+  NO_KEY: 'no_key',
+  OK: 'ok',
+  KEY: 'key',
+  UNREACHABLE: 'unreachable',
+};
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
-
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+// Short texts of the widget: status labels and values (≤ 40), buttons (≤ 24),
+// form labels (≤ 40), caption (≤ 80).
+export const TEXT = {
+  account: {
+    en: 'Pushcut account',
+    fr: 'Compte Pushcut',
+    de: 'Pushcut-Konto',
+    es: 'Cuenta Pushcut',
+  },
+  connected: { en: 'Connected', fr: 'Connecté', de: 'Verbunden', es: 'Conectado' },
+  keyRefused: {
+    en: 'Key refused',
+    fr: 'Clé refusée',
+    de: 'Schlüssel abgelehnt',
+    es: 'Clave rechazada',
+  },
+  unreachable: { en: 'Unreachable', fr: 'Injoignable', de: 'Nicht erreichbar', es: 'Inaccesible' },
+  noKey: {
+    en: 'No API key',
+    fr: "Pas de clé d'API",
+    de: 'Kein API-Schlüssel',
+    es: 'Sin clave de API',
+  },
+  unknown: { en: 'Checking…', fr: 'Vérification…', de: 'Wird geprüft…', es: 'Comprobando…' },
+  devices: { en: 'iOS devices', fr: 'Appareils iOS', de: 'iOS-Geräte', es: 'Dispositivos iOS' },
+  run: {
+    en: 'Run a shortcut',
+    fr: 'Lancer un raccourci',
+    de: 'Kurzbefehl starten',
+    es: 'Ejecutar un atajo',
+  },
+  kind: { en: 'What to run', fr: 'Quoi lancer', de: 'Was starten', es: 'Qué ejecutar' },
+  shortcut: { en: 'Shortcut', fr: 'Raccourci', de: 'Kurzbefehl', es: 'Atajo' },
+  homekit: { en: 'HomeKit scene', fr: 'Scène HomeKit', de: 'HomeKit-Szene', es: 'Escena HomeKit' },
+  name: { en: 'Name', fr: 'Nom', de: 'Name', es: 'Nombre' },
+  input: {
+    en: 'Input (optional)',
+    fr: 'Entrée (facultative)',
+    de: 'Eingabe (optional)',
+    es: 'Entrada (opcional)',
+  },
+  empty: {
+    en: 'Choose notifications in the settings of this widget.',
+    fr: 'Choisissez des notifications dans les réglages de ce widget.',
+    de: 'Wähle Benachrichtigungen in den Einstellungen dieses Widgets.',
+    es: 'Elija notificaciones en los ajustes de este widget.',
   },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
-}
-
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
+function accountRow(account, language) {
+  const value = (key) => pick(TEXT[key], language);
+  const row = (key, color, icon) => ({
+    label: value('account'),
+    value: value(key),
+    color,
+    ...(icon ? { icon } : {}),
+  });
+  switch (account.state) {
+    case ACCOUNT_STATES.OK:
+      return row('connected', WIDGET_COLORS.SUCCESS, 'check-circle');
+    case ACCOUNT_STATES.KEY:
+      return row('keyRefused', WIDGET_COLORS.DANGER, 'alert-triangle');
+    case ACCOUNT_STATES.UNREACHABLE:
+      return row('unreachable', WIDGET_COLORS.DANGER, 'alert-triangle');
+    case ACCOUNT_STATES.NO_KEY:
+      return row('noKey', WIDGET_COLORS.WARNING);
+    default:
+      return row('unknown', WIDGET_COLORS.NEUTRAL);
   }
-  return { value, color };
 }
 
-export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
-    },
-
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
-      }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
-    },
-  },
+const shorten = (text, max) => {
+  const characters = Array.from(text);
+  return characters.length > max ? `${characters.slice(0, max - 1).join('')}…` : text;
 };
+
+/** The selected device external_ids of the setting, whatever its shape. */
+export function selectedDevices(settings) {
+  const raw = settings?.notifications;
+  const list = Array.isArray(raw) ? raw : typeof raw === 'string' && raw !== '' ? [raw] : [];
+  return [...new Set(list.filter((value) => typeof value === 'string' && value !== ''))];
+}
 
 /**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
+ * The content of the widget.
+ * @param {import('@gladysassistant/integration-sdk').GladysIntegration} gladys
+ * @param {{ state: string, devices: number|null }} account
+ * @param {string} language
+ * @param {{ notifications?: string[], show_status?: boolean, show_shortcut_button?: boolean }} [settings]
  */
-export function refreshWidgets(gladys) {
-  for (const key of Object.keys(WIDGETS)) {
-    gladys.requestWidgetRefresh(key);
+export function buildWidgetContent(gladys, account, language, settings = {}) {
+  const showStatus = settings?.show_status !== false;
+  const showRun = settings?.show_shortcut_button !== false;
+  const components = [];
+
+  if (showStatus) {
+    const items = [accountRow(account, language)];
+    if (account.state === ACCOUNT_STATES.OK && Number.isFinite(account.devices)) {
+      items.push({
+        label: pick(TEXT.devices, language),
+        value: account.devices,
+        color: account.devices > 0 ? WIDGET_COLORS.NEUTRAL : WIDGET_COLORS.WARNING,
+      });
+    }
+    components.push({ type: 'status', items });
   }
+
+  // Only the devices added in Gladys: the core drops a button whose feature
+  // it does not know. The label is the name the user gave in Gladys.
+  const buttons = [];
+  for (const externalId of selectedDevices(settings)) {
+    const device = (gladys.devices ?? []).find((entry) => entry.external_id === externalId);
+    const notification = device ? notificationOf(gladys, externalId) : null;
+    if (!notification) {
+      continue;
+    }
+    buttons.push({
+      type: 'button',
+      label: shorten(device.name || notification, 24),
+      icon: 'send',
+      style: 'secondary',
+      device_feature: featureOf(gladys, notification),
+      value: 1,
+    });
+    if (buttons.length === MAX_NOTIFICATION_BUTTONS) {
+      break;
+    }
+  }
+  components.push(...buttons);
+
+  if (showRun) {
+    // The form texts go as multi-language objects, like the manifest fields.
+    const label = (key) => TEXT[key];
+    components.push({
+      type: 'button',
+      label: pick(TEXT.run, language),
+      icon: 'play',
+      style: 'secondary',
+      action: {
+        key: RUN_ACTION,
+        fields: [
+          {
+            key: 'kind',
+            type: 'select',
+            label: label('kind'),
+            required: true,
+            default: 'shortcut',
+            options: [
+              { value: 'shortcut', label: label('shortcut') },
+              { value: 'homekit', label: label('homekit') },
+            ],
+          },
+          { key: 'name', type: 'string', label: label('name'), required: true },
+          { key: 'input', type: 'string', label: label('input'), required: false },
+        ],
+      },
+    });
+  }
+
+  if (components.length === 0) {
+    components.push({ type: 'text', variant: 'caption', text: pick(TEXT.empty, language) });
+  }
+  return { ttl_seconds: 300, components };
 }

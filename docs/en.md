@@ -1,61 +1,71 @@
-# Demo Devices Template
+# Pushcut
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Send your [Pushcut](https://www.pushcut.io/) notifications and run your iOS shortcuts from Gladys: from a scene, from a button of the dashboard, or from the push button of a notification.
+
+> Developed without the hardware: feedback welcome. This integration was written from the official Pushcut Web API without a Pushcut account; only the refusal of a wrong key was checked against the real service. Tell us how it works for you on [GitHub](https://github.com/guim31/gladys-pushcut/issues).
 
 ## What you get
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- **One device per Pushcut notification** defined in the app, found in Discovery, with a push button that sends it.
+- The scene action **Send a Pushcut notification**: a notification of the app, whose title, text, input, link, image, sound and target iOS devices can be replaced for this send.
+- The scene action **Run a Pushcut shortcut**: a Shortcut or a HomeKit scene run on the Pushcut Automation Server, with an optional text input.
+- The **Pushcut** dashboard widget: state of the account, up to three notification buttons and a **Run a shortcut** button opening a short form.
+
+## Requirements
+
+- Gladys 5.2.0 or later, with Internet access: everything goes through the Pushcut cloud (`api.pushcut.io`).
+- The Pushcut app on an iPhone or an iPad, and an API key (Account screen of the app).
+- To run shortcuts: the Pushcut **Automation Server** running on an iOS device, which needs a paid Pushcut plan. Notifications work without it.
+- The use of the Web API follows the plans and limits of your Pushcut account.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+1. In the Pushcut app, open **Account**, create or copy an **API key**.
+2. In Gladys, paste it in **API key** and save. The connection status turns green when Pushcut accepts the key.
+3. **Language of the integration texts** chooses the language of the name of the send buttons, set when the notifications are added (French by default). The messages of the actions are shown in the language of each Gladys user.
+4. The **Check the key** button lists the iOS devices and the notifications of the account.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+Define your notifications in the Pushcut app first (title, text, sound, actions…): the integration sends them, it does not create them.
 
-## Actions
+## Notifications in Gladys
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+Open **Discovery**: each notification of the app is a device named "Pushcut <name>". Add those you want to use. Each has a push button that sends the notification as defined in the app.
+
+The Pushcut API knows a notification by its name: renaming it in the app makes a new device in Gladys, and the old one fails with "Pushcut does not know this name".
 
 ## Scenes
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+**Send a Pushcut notification**: choose the notification among the devices added. Every field left empty keeps what the app defines:
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- **Title**, **Text**: replace the texts of the notification; they accept the variables of the scene.
+- **Input of the actions**: passed to the shortcut or to the action started from the notification.
+- **Link opened on tap**: an `http://` or `https://` address.
+- **Image**: the address of an image, or the name of an image imported in Pushcut.
+- **Sound**: one of the Pushcut sounds.
+- **Only these iOS devices**: names as Pushcut shows them, separated by commas.
+
+**Run a Pushcut shortcut**: a Shortcut or a HomeKit scene, by its exact name, with an optional input text. With **Wait for the result**, Gladys waits up to 20 seconds for the Automation Server: the action fails if the server is off or does not answer in time. Without it, Pushcut only queues the request.
+
+When an action fails, the scene shows the reason (key refused, unknown name, server off…) and goes on with its next actions.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+Add the **Pushcut** widget. Its settings choose up to three notifications shown as buttons, and whether the account state and the **Run a shortcut** button are shown. The buttons show the names given in Gladys. The form of **Run a shortcut** asks what to run, its name and an optional input.
+
+## Limits
+
+- Pushcut is a cloud service: without Internet access, nothing is sent.
+- The Pushcut API gives no list of the shortcuts: their names are typed by hand.
+- Online actions (Pushcut calling Gladys back) are not supported.
+- The integration checks the key when it starts, when the configuration is saved, when the widget is shown (at most every 10 minutes), at each send, and every 10 minutes while Pushcut cannot be reached.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **Pushcut refuses the API key**: copy it again from the Account screen of the app; a deleted key stops working at once.
+- **Pushcut does not know this name**: the notification was renamed or deleted in the app. Run a new Discovery and use the new device.
+- **The Automation Server is not running**: open Pushcut on the iOS device used as server and start the Automation Server.
+- Logs: Integrations → Pushcut → Logs. The key is never written there; `LOG_LEVEL=debug` shows every request.
+
+## Credits
+
+Not affiliated with Pushcut. Pushcut is a trademark of its owner. Report issues on [GitHub](https://github.com/guim31/gladys-pushcut/issues).

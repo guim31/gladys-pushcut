@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "body": [
+    { "id": "Doorbell", "title": "Someone at the door" },
+    { "id": "Washing machine", "title": "Laundry done" },
+    { "id": "Garage" }
+  ]
+}
