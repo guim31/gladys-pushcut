@@ -287,7 +287,10 @@ export function registerHandlers(gladys, options = {}) {
         await setAccount(ACCOUNT_STATES.KEY, { devices: null });
       } else if (err.kind === ERROR_KINDS.UNREACHABLE) {
         await setAccount(ACCOUNT_STATES.UNREACHABLE);
-      } else if (account.state === ACCOUNT_STATES.UNKNOWN) {
+      } else if (
+        account.state === ACCOUNT_STATES.UNKNOWN ||
+        account.state === ACCOUNT_STATES.UNREACHABLE
+      ) {
         // Pushcut answered (429, 5xx): reachable, the key is not refused.
         await setAccount(ACCOUNT_STATES.OK, { devices: null });
       }

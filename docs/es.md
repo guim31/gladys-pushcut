@@ -22,7 +22,7 @@ Envíe sus notificaciones [Pushcut](https://www.pushcut.io/) y ejecute sus atajo
 
 1. En la aplicación Pushcut, abra **Cuenta** (Account) y cree o copie una **clave de API**.
 2. En Gladys, péguela en **Clave de API** y guarde. El estado de conexión pasa a verde cuando Pushcut acepta la clave.
-3. **Idioma de los textos de la integración** elige el idioma del nombre de los botones de envío, fijado al añadir las notificaciones (francés por defecto). Los mensajes de error se muestran en el idioma de cada usuario de Gladys.
+3. **Idioma de los textos de la integración** elige el idioma del nombre de los botones de envío, fijado al añadir las notificaciones (francés por defecto). Los mensajes de las acciones se muestran en el idioma de cada usuario de Gladys.
 4. El botón **Comprobar la clave** muestra los dispositivos iOS y las notificaciones de la cuenta.
 
 Defina primero sus notificaciones en la aplicación Pushcut (título, texto, sonido, acciones…): la integración las envía, no las crea.

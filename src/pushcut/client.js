@@ -100,9 +100,11 @@ export class PushcutClient {
       });
     } catch (err) {
       // Never err.message: a fetch error may quote the request headers.
-      const reason = err?.cause?.code ?? err?.code ?? err?.name ?? 'Error';
+      // AbortSignal.timeout rejects with a DOMException whose `code` is a number.
+      const code = [err?.cause?.code, err?.code].find((value) => typeof value === 'string');
+      const reason = code ?? err?.name ?? 'Error';
       const error = new PushcutError(ERROR_KINDS.UNREACHABLE, `Pushcut unreachable (${reason})`);
-      error.timeout = reason === 'TimeoutError' || reason === 'ETIMEDOUT';
+      error.timeout = err?.name === 'TimeoutError' || code === 'ETIMEDOUT';
       throw error;
     }
     const { status, body } = response;

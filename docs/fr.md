@@ -22,7 +22,7 @@ Envoyez vos notifications [Pushcut](https://www.pushcut.io/) et lancez vos racco
 
 1. Dans l'appli Pushcut, ouvrez **Compte** (Account), créez ou copiez une **clé d'API**.
 2. Dans Gladys, collez-la dans **Clé d'API** et enregistrez. Le statut de connexion passe au vert quand Pushcut accepte la clé.
-3. **Langue des textes de l'intégration** choisit la langue du nom des boutons d'envoi, fixé à l'ajout des notifications (français par défaut). Les messages d'erreur s'affichent dans la langue de chaque utilisateur de Gladys.
+3. **Langue des textes de l'intégration** choisit la langue du nom des boutons d'envoi, fixé à l'ajout des notifications (français par défaut). Les messages des actions s'affichent dans la langue de chaque utilisateur de Gladys.
 4. Le bouton **Vérifier la clé** liste les appareils iOS et les notifications du compte.
 
 Définissez d'abord vos notifications dans l'appli Pushcut (titre, texte, son, actions…) : l'intégration les envoie, elle ne les crée pas.

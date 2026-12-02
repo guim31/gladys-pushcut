@@ -468,9 +468,8 @@ test('a client timeout on /execute does not turn the account red', async (t) => 
   quiet(t);
   const world = await createWorld();
   world.pushcut.overrides.set('POST /execute', () => {
-    throw Object.assign(new Error('The operation was aborted due to timeout'), {
-      name: 'TimeoutError',
-    });
+    // What AbortSignal.timeout really rejects with (its `code` is the number 23).
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
   });
   const ack = await world.fake.sceneAction(SCENE_ACTIONS.RUN, { kind: 'shortcut', name: 'Slow' });
   assert.equal(ack.success, false);
@@ -509,4 +508,17 @@ test('the check report says "aucune" notification in French', async (t) => {
   const ack = await world.fake.action(ACTION_KEY, {});
   assert.match(ack.data.message.fr, /Notifications : aucune\./);
   assert.match(ack.data.message.es, /Notificaciones: ninguna\./);
+});
+
+test('a 429 at a re-check means Pushcut answers: green again, no timer left', async (t) => {
+  quiet(t);
+  const pushcut = createFakePushcut();
+  pushcut.down = 'ECONNREFUSED';
+  const world = await createWorld({ pushcut });
+  pushcut.down = null;
+  pushcut.overrides.set('GET /devices', { status: 429, body: '' });
+  await world.timers.runAll();
+  assert.equal(world.app.account.state, ACCOUNT_STATES.OK);
+  assert.deepEqual(world.fake.connectionStatus, { connected: true });
+  assert.deepEqual(world.timers.pending, []);
 });

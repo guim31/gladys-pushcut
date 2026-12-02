@@ -22,7 +22,7 @@ Send your [Pushcut](https://www.pushcut.io/) notifications and run your iOS shor
 
 1. In the Pushcut app, open **Account**, create or copy an **API key**.
 2. In Gladys, paste it in **API key** and save. The connection status turns green when Pushcut accepts the key.
-3. **Language of the integration texts** chooses the language of the name of the send buttons, set when the notifications are added (French by default). Error messages are shown in the language of each Gladys user.
+3. **Language of the integration texts** chooses the language of the name of the send buttons, set when the notifications are added (French by default). The messages of the actions are shown in the language of each Gladys user.
 4. The **Check the key** button lists the iOS devices and the notifications of the account.
 
 Define your notifications in the Pushcut app first (title, text, sound, actions…): the integration sends them, it does not create them.
