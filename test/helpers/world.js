@@ -16,11 +16,34 @@ export async function createWorld({
 } = {}) {
   const gladys = createFakeGladys({ config, ...(devices ? { devices } : {}) });
   const clock = { time: Date.parse('2026-12-02T10:00:00Z') };
-  const app = registerHandlers(gladys, { request: pushcut.request, now: () => clock.time });
+  // Timers run by hand: `timers.pending` lists them.
+  const timers = {
+    pending: [],
+    set(callback, delay) {
+      const timer = { callback, delay };
+      timers.pending.push(timer);
+      return timer;
+    },
+    clear(timer) {
+      timers.pending = timers.pending.filter((entry) => entry !== timer);
+    },
+    async runAll() {
+      const due = timers.pending;
+      timers.pending = [];
+      due.forEach((timer) => timer.callback());
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+  };
+  const app = registerHandlers(gladys, {
+    request: pushcut.request,
+    now: () => clock.time,
+    setTimer: timers.set,
+    clearTimer: timers.clear,
+  });
   if (connect) {
     await gladys.connect();
   }
-  return { gladys, fake: gladys.fake, pushcut, clock, app };
+  return { gladys, fake: gladys.fake, pushcut, clock, timers, app };
 }
 
 /** The user adds every discovered device in Gladys (the SDK keeps gladys.devices). */

@@ -84,10 +84,10 @@
         "es": "Idioma de los textos de la integración"
       },
       "description": {
-        "en": "Used for the errors of the scene actions and the name of the send buttons.",
-        "fr": "Pour les erreurs des actions de scène et le nom des boutons d'envoi.",
-        "de": "Für die Fehler der Szenenaktionen und den Namen der Sende-Schaltflächen.",
-        "es": "Para los errores de las acciones de escena y el nombre de los botones de envío."
+        "en": "Used for the name of the send button of the notifications, set when they are added.",
+        "fr": "Pour le nom du bouton d'envoi des notifications, fixé à leur ajout.",
+        "de": "Für den Namen der Sende-Schaltfläche der Benachrichtigungen, beim Hinzufügen festgelegt.",
+        "es": "Para el nombre del botón de envío de las notificaciones, fijado al añadirlas."
       },
       "required": false,
       "default": "fr",

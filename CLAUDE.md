@@ -275,7 +275,7 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `source: "devices"` : d'où un appareil par notification, avec un bouton `button/push` (envoi sans surcharge),
   et le paramètre `NOTIFICATION` qui garde le nom. Le widget pointe ces boutons par `device_feature`.
 - Le bouton « Lancer un raccourci » du widget ouvre un formulaire (`fields`) : `gladys_version >=5.2.0`.
-- Pas de minuteur : la clé est vérifiée au démarrage, à la configuration, à l'affichage du widget (au plus toutes
+- Un seul minuteur, actif seulement quand Pushcut est injoignable (revérification toutes les 10 min) ; sinon la clé est vérifiée au démarrage, à la configuration, à l'affichage du widget (au plus toutes
   les 10 min) et par chaque appel ; le statut de connexion n'est republié qu'au changement.
 - Pistes : actions en ligne Pushcut (`/subscriptions`) vers un webhook Gladys Plus ; annulation d'une notification
   programmée (`delay`, offre payante).

@@ -10,10 +10,11 @@ import { GladysIntegration, logger } from '@gladysassistant/integration-sdk';
 import { registerHandlers } from './src/app.js';
 
 const gladys = new GladysIntegration();
-registerHandlers(gladys);
+const app = registerHandlers(gladys);
 
 gladys.handleShutdown((signal) => {
   logger.info(`Received ${signal}, stopping`);
+  app.stop();
 });
 
 logger.info('Starting the Pushcut integration...');

@@ -11,9 +11,13 @@ import {
   EXECUTE_TIMEOUT_MS,
   EXECUTE_WAIT_SECONDS,
   RECHECK_AFTER_MS,
+  RETRY_AFTER_MS,
   SCENE_ACTIONS,
 } from '../src/app.js';
 import { ERROR_TEXT, FIELD_TEXT } from '../src/texts.js';
+import { httpRequest } from '../src/pushcut/http.js';
+import { registerHandlers } from '../src/app.js';
+import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { ACCOUNT_STATES, RUN_ACTION, WIDGET_KEY } from '../src/widgets.js';
 import { API_KEY, createFakePushcut } from './helpers/fakePushcut.js';
 import { BASE_CONFIG, addDiscovered, createWorld } from './helpers/world.js';
@@ -418,4 +422,91 @@ test('a normal cycle writes nothing at info level, an action one line', async (t
     lines.every((line) => !line.includes(API_KEY)),
     'never the key',
   );
+});
+
+test('while Pushcut is unreachable, the key is checked again every 10 minutes', async (t) => {
+  quiet(t);
+  const pushcut = createFakePushcut();
+  pushcut.down = 'ECONNREFUSED';
+  const world = await createWorld({ pushcut });
+  assert.equal(world.app.account.state, ACCOUNT_STATES.UNREACHABLE);
+  assert.deepEqual(
+    world.timers.pending.map((timer) => timer.delay),
+    [RETRY_AFTER_MS],
+  );
+  await world.timers.runAll();
+  assert.equal(world.timers.pending.length, 1, 'still down: one more retry');
+  pushcut.down = null;
+  await world.timers.runAll();
+  assert.deepEqual(world.fake.connectionStatus, { connected: true });
+  assert.deepEqual(world.timers.pending, [], 'no timer once Pushcut answers');
+});
+
+test('a 429 or a 5xx at the key check is not "check the Internet access"', async (t) => {
+  quiet(t);
+  for (const status of [429, 500, 502]) {
+    const pushcut = createFakePushcut();
+    pushcut.overrides.set('GET /devices', { status, body: '' });
+    const world = await createWorld({ pushcut });
+    assert.notEqual(world.app.account.state, ACCOUNT_STATES.UNREACHABLE, `HTTP ${status}`);
+    assert.notDeepEqual(world.fake.connectionStatus?.message, ERROR_TEXT.unreachable);
+  }
+});
+
+test('a 502 on a notification is a Pushcut problem, not the Automation Server', async (t) => {
+  quiet(t);
+  const world = await createWorld();
+  const devices = await addDiscovered(world);
+  world.pushcut.overrides.set('POST /notifications/Doorbell', { status: 502, body: '' });
+  const ack = await world.fake.sceneAction(SCENE_ACTIONS.SEND, {
+    notification: devices[0].external_id,
+  });
+  assert.match(ack.error.en, /Pushcut has a problem/);
+});
+
+test('a client timeout on /execute does not turn the account red', async (t) => {
+  quiet(t);
+  const world = await createWorld();
+  world.pushcut.overrides.set('POST /execute', () => {
+    throw Object.assign(new Error('The operation was aborted due to timeout'), {
+      name: 'TimeoutError',
+    });
+  });
+  const ack = await world.fake.sceneAction(SCENE_ACTIONS.RUN, { kind: 'shortcut', name: 'Slow' });
+  assert.equal(ack.success, false);
+  assert.equal(world.app.account.state, ACCOUNT_STATES.OK);
+});
+
+test('a key pasted on two lines is refused and never reaches a log line', async (t) => {
+  const lines = [];
+  const previous = process.env.LOG_LEVEL;
+  process.env.LOG_LEVEL = 'debug';
+  t.after(() => {
+    if (previous === undefined) delete process.env.LOG_LEVEL;
+    else process.env.LOG_LEVEL = previous;
+  });
+  t.mock.method(console, 'log', (...args) => lines.push(args.join(' ')));
+  t.mock.method(console, 'error', (...args) => lines.push(args.join(' ')));
+  // The real network function: the key must be stopped before fetch.
+  const gladys = createFakeGladys({ config: { api_key: 'abcd\nSECRET-PART-1234' } });
+  const app = registerHandlers(gladys, { request: httpRequest });
+  await gladys.connect();
+  await gladys.fake.scanRequest().catch(() => {});
+  const ack = await gladys.fake.sceneAction(SCENE_ACTIONS.RUN, { kind: 'shortcut', name: 'x' });
+  assert.equal(ack.success, false);
+  assert.deepEqual(gladys.fake.connectionStatus, { connected: false, message: ERROR_TEXT.key });
+  assert.ok(
+    lines.every((line) => !line.includes('SECRET-PART')),
+    lines.join('\n'),
+  );
+  app.stop();
+});
+
+test('the check report says "aucune" notification in French', async (t) => {
+  quiet(t);
+  const world = await createWorld();
+  world.pushcut.notifications = [];
+  const ack = await world.fake.action(ACTION_KEY, {});
+  assert.match(ack.data.message.fr, /Notifications : aucune\./);
+  assert.match(ack.data.message.es, /Notificaciones: ninguna\./);
 });

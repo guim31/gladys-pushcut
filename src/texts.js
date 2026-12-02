@@ -80,7 +80,7 @@ export const ERROR_TEXT = {
     en: 'Pushcut cannot be reached: check the Internet access of Gladys',
     fr: "Pushcut est injoignable : vérifiez l'accès à Internet de Gladys",
     de: 'Pushcut ist nicht erreichbar: Prüfe den Internetzugang von Gladys',
-    es: 'No se puede contactar con Pushcut: compruebe el acceso a Internet de Gladys',
+    es: 'no se puede contactar con Pushcut: compruebe el acceso a Internet de Gladys',
   },
 };
 
@@ -127,7 +127,8 @@ export const REPORT_TEXT = {
   en: {
     checked: (devices, notifications) =>
       `Key accepted. iOS devices: ${devices}. Notifications: ${notifications}.`,
-    none: 'none',
+    noneDevices: 'none',
+    noneNotifications: 'none',
     sendFailed: (name, error) => `Notification "${name}" not sent: ${error}.`,
     runFailed: (name, error) => `"${name}" not run: ${error}.`,
     checkFailed: (error) => `Check failed: ${error}.`,
@@ -138,7 +139,8 @@ export const REPORT_TEXT = {
   fr: {
     checked: (devices, notifications) =>
       `Clé acceptée. Appareils iOS : ${devices}. Notifications : ${notifications}.`,
-    none: 'aucun',
+    noneDevices: 'aucun',
+    noneNotifications: 'aucune',
     sendFailed: (name, error) => `Notification « ${name} » non envoyée : ${error}.`,
     runFailed: (name, error) => `« ${name} » non exécuté : ${error}.`,
     checkFailed: (error) => `Vérification impossible : ${error}.`,
@@ -149,7 +151,8 @@ export const REPORT_TEXT = {
   de: {
     checked: (devices, notifications) =>
       `Schlüssel akzeptiert. iOS-Geräte: ${devices}. Benachrichtigungen: ${notifications}.`,
-    none: 'keine',
+    noneDevices: 'keine',
+    noneNotifications: 'keine',
     sendFailed: (name, error) => `Benachrichtigung „${name}“ nicht gesendet: ${error}.`,
     runFailed: (name, error) => `„${name}“ nicht ausgeführt: ${error}.`,
     checkFailed: (error) => `Prüfung fehlgeschlagen: ${error}.`,
@@ -160,7 +163,8 @@ export const REPORT_TEXT = {
   es: {
     checked: (devices, notifications) =>
       `Clave aceptada. Dispositivos iOS: ${devices}. Notificaciones: ${notifications}.`,
-    none: 'ninguno',
+    noneDevices: 'ninguno',
+    noneNotifications: 'ninguna',
     sendFailed: (name, error) => `Notificación «${name}» no enviada: ${error}.`,
     runFailed: (name, error) => `«${name}» no ejecutado: ${error}.`,
     checkFailed: (error) => `Comprobación imposible: ${error}.`,
@@ -171,9 +175,9 @@ export const REPORT_TEXT = {
 };
 
 /** A list of names for a report: the first three, then the count of the others. */
-export function nameList(names, language) {
+export function nameList(names, language, empty = 'noneDevices') {
   if (names.length === 0) {
-    return REPORT_TEXT[language].none;
+    return REPORT_TEXT[language][empty];
   }
   const shown = names
     .slice(0, 3)

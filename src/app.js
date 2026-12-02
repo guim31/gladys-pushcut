@@ -11,9 +11,10 @@
 //   notifications.
 // - Widget `pushcut`: account state, notification buttons, "Run a shortcut".
 //
-// No timer: the key is checked when the integration connects or the
-// configuration changes, when the widget is shown (at most every 10 minutes),
-// and every call to Pushcut updates what is known of the account.
+// The key is checked when the integration connects or the configuration
+// changes, when the widget is shown (at most every 10 minutes), and every call
+// to Pushcut updates what is known of the account. One timer only, while
+// Pushcut cannot be reached: a check every 10 minutes until it answers.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
@@ -43,6 +44,8 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const RECHECK_AFTER_MS = 10 * 60 * 1000;
 // A widget pull waits that long for the check (15 s of the core in all).
 export const WIDGET_CHECK_TIMEOUT_MS = 5_000;
+// While Pushcut is unreachable, the key is checked again this often.
+export const RETRY_AFTER_MS = 10 * 60 * 1000;
 
 const SOUNDS = [
   'none',
@@ -118,10 +121,17 @@ export function executePayload(fields = {}) {
  * @param {() => number} [options.now] milliseconds
  */
 export function registerHandlers(gladys, options = {}) {
-  const { request = httpRequest, now = () => Date.now() } = options;
+  const {
+    request = httpRequest,
+    now = () => Date.now(),
+    setTimer = setTimeout,
+    clearTimer = clearTimeout,
+  } = options;
 
   let config = normalizeConfig({});
   let client = null;
+  let clientError = null; // why there is no client: no key, or a key that cannot be sent
+  let retryTimer = null; // re-checks the key while the account is not OK
   let generation = 0; // bumped at each configuration: stale results are ignored
   let checking = null;
   let lastStatus = null; // the last connection status published
@@ -186,9 +196,32 @@ export function registerHandlers(gladys, options = {}) {
       }
     }
     await publishStatus();
+    scheduleRetry();
     if (changed) {
       refreshWidget();
     }
+  }
+
+  /**
+   * While Pushcut is unreachable, the key is checked again every 10 minutes:
+   * one failed send must not leave the status red until the next one.
+   */
+  function scheduleRetry() {
+    if (account.state !== ACCOUNT_STATES.UNREACHABLE) {
+      if (retryTimer) {
+        clearTimer(retryTimer);
+        retryTimer = null;
+      }
+      return;
+    }
+    if (retryTimer) {
+      return;
+    }
+    retryTimer = setTimer(() => {
+      retryTimer = null;
+      check().catch((err) => logger.debug(`Key re-check failed: ${err.message}`));
+    }, RETRY_AFTER_MS);
+    retryTimer?.unref?.();
   }
 
   /** Updates the account after a call: success, or an error about the key or the network. */
@@ -200,14 +233,15 @@ export function registerHandlers(gladys, options = {}) {
       await setAccount(ACCOUNT_STATES.OK);
     } else if (error.kind === ERROR_KINDS.KEY) {
       await setAccount(ACCOUNT_STATES.KEY);
-    } else if (error.kind === ERROR_KINDS.UNREACHABLE) {
+    } else if (error.kind === ERROR_KINDS.UNREACHABLE && !error.timeout) {
+      // A request that timed out says Pushcut was slow, not that it is gone.
       await setAccount(ACCOUNT_STATES.UNREACHABLE);
     }
   }
 
   function requireClient() {
     if (!client) {
-      throw new PushcutError(ERROR_KINDS.NO_KEY, 'No Pushcut API key');
+      throw clientError ?? new PushcutError(ERROR_KINDS.NO_KEY, 'No Pushcut API key');
     }
     return client;
   }
@@ -232,7 +266,10 @@ export function registerHandlers(gladys, options = {}) {
     const current = generation;
     if (!client) {
       account.checkedAt = now();
-      await setAccount(ACCOUNT_STATES.NO_KEY, { devices: null });
+      await setAccount(
+        clientError?.kind === ERROR_KINDS.KEY ? ACCOUNT_STATES.KEY : ACCOUNT_STATES.NO_KEY,
+        { devices: null },
+      );
       return;
     }
     try {
@@ -248,9 +285,11 @@ export function registerHandlers(gladys, options = {}) {
       account.checkedAt = now();
       if (err.kind === ERROR_KINDS.KEY) {
         await setAccount(ACCOUNT_STATES.KEY, { devices: null });
-      } else {
-        // A Pushcut error or a network one: the key cannot be checked now.
+      } else if (err.kind === ERROR_KINDS.UNREACHABLE) {
         await setAccount(ACCOUNT_STATES.UNREACHABLE);
+      } else if (account.state === ACCOUNT_STATES.UNKNOWN) {
+        // Pushcut answered (429, 5xx): reachable, the key is not refused.
+        await setAccount(ACCOUNT_STATES.OK, { devices: null });
       }
     }
   }
@@ -283,8 +322,10 @@ export function registerHandlers(gladys, options = {}) {
     loggedState = null; // a saved configuration says again where the account stands
     try {
       client = new PushcutClient({ apiKey: config.api_key, request });
-    } catch {
+      clientError = null;
+    } catch (err) {
       client = null;
+      clientError = err;
     }
     await checking; // a check of the previous key ends first (its result is ignored)
     await check();
@@ -361,6 +402,7 @@ export function registerHandlers(gladys, options = {}) {
           nameList(
             notifications.map((entry) => entry.id),
             lang,
+            'noneNotifications',
           ),
         ),
       );
@@ -466,6 +508,12 @@ export function registerHandlers(gladys, options = {}) {
   return {
     account,
     check,
+    stop() {
+      if (retryTimer) {
+        clearTimer(retryTimer);
+        retryTimer = null;
+      }
+    },
     get config() {
       return config;
     },

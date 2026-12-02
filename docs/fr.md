@@ -22,7 +22,7 @@ Envoyez vos notifications [Pushcut](https://www.pushcut.io/) et lancez vos racco
 
 1. Dans l'appli Pushcut, ouvrez **Compte** (Account), créez ou copiez une **clé d'API**.
 2. Dans Gladys, collez-la dans **Clé d'API** et enregistrez. Le statut de connexion passe au vert quand Pushcut accepte la clé.
-3. **Langue des textes de l'intégration** choisit la langue des erreurs et du nom des boutons d'envoi (français par défaut).
+3. **Langue des textes de l'intégration** choisit la langue du nom des boutons d'envoi, fixé à l'ajout des notifications (français par défaut). Les messages d'erreur s'affichent dans la langue de chaque utilisateur de Gladys.
 4. Le bouton **Vérifier la clé** liste les appareils iOS et les notifications du compte.
 
 Définissez d'abord vos notifications dans l'appli Pushcut (titre, texte, son, actions…) : l'intégration les envoie, elle ne les crée pas.
@@ -57,7 +57,7 @@ Ajoutez le widget **Pushcut**. Ses réglages choisissent jusqu'à trois notifica
 - Pushcut est un service cloud : sans accès à Internet, rien ne part.
 - L'API de Pushcut ne donne pas la liste des raccourcis : leurs noms se saisissent à la main.
 - Les actions en ligne (Pushcut qui rappelle Gladys) ne sont pas prises en charge.
-- L'intégration vérifie la clé au démarrage, à l'enregistrement de la configuration, à l'affichage du widget (au plus toutes les 10 minutes) et à chaque envoi.
+- L'intégration vérifie la clé au démarrage, à l'enregistrement de la configuration, à l'affichage du widget (au plus toutes les 10 minutes), à chaque envoi, et toutes les 10 minutes tant que Pushcut est injoignable.
 
 ## Dépannage
 

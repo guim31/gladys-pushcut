@@ -22,7 +22,7 @@ Sende deine [Pushcut](https://www.pushcut.io/)-Benachrichtigungen und starte dei
 
 1. Öffne in der Pushcut-App **Konto** (Account) und erstelle oder kopiere einen **API-Schlüssel**.
 2. Füge ihn in Gladys unter **API-Schlüssel** ein und speichere. Der Verbindungsstatus wird grün, wenn Pushcut den Schlüssel akzeptiert.
-3. **Sprache der Texte der Integration** wählt die Sprache der Fehler und des Namens der Sende-Schaltflächen (standardmäßig Französisch).
+3. **Sprache der Texte der Integration** wählt die Sprache des Namens der Sende-Schaltflächen, festgelegt beim Hinzufügen der Benachrichtigungen (standardmäßig Französisch). Fehlermeldungen erscheinen in der Sprache jedes Gladys-Benutzers.
 4. Die Schaltfläche **Schlüssel prüfen** listet die iOS-Geräte und die Benachrichtigungen des Kontos auf.
 
 Lege deine Benachrichtigungen zuerst in der Pushcut-App an (Titel, Text, Ton, Aktionen…): Die Integration sendet sie, sie erstellt sie nicht.
@@ -57,7 +57,7 @@ Füge das Widget **Pushcut** hinzu. In seinen Einstellungen wählst du bis zu dr
 - Pushcut ist ein Cloud-Dienst: Ohne Internetzugang wird nichts gesendet.
 - Die Pushcut-API liefert keine Liste der Kurzbefehle, ihre Namen gibst du von Hand ein.
 - Online-Aktionen (Pushcut ruft Gladys zurück) werden nicht unterstützt.
-- Die Integration prüft den Schlüssel beim Start, beim Speichern der Konfiguration, beim Anzeigen des Widgets (höchstens alle 10 Minuten) und bei jedem Versand.
+- Die Integration prüft den Schlüssel beim Start, beim Speichern der Konfiguration, beim Anzeigen des Widgets (höchstens alle 10 Minuten), bei jedem Versand und alle 10 Minuten, solange Pushcut nicht erreichbar ist.
 
 ## Fehlerbehebung
 

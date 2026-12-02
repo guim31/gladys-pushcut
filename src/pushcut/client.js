@@ -57,13 +57,16 @@ function detailOf(body) {
   return '';
 }
 
-function kindOfStatus(status) {
+function kindOfStatus(status, path) {
+  // 502 and 504 speak of the Automation Server on /execute only; elsewhere
+  // they are a gateway of Pushcut.
+  const execute = path === '/execute';
   if (status === 401 || status === 403) return ERROR_KINDS.KEY;
   if (status === 404) return ERROR_KINDS.NOT_FOUND;
   if (status === 400 || status === 422) return ERROR_KINDS.INVALID;
   if (status === 429) return ERROR_KINDS.LIMIT;
-  if (status === 502) return ERROR_KINDS.SERVER_OFFLINE;
-  if (status === 504) return ERROR_KINDS.SERVER_TIMEOUT;
+  if (status === 502 && execute) return ERROR_KINDS.SERVER_OFFLINE;
+  if (status === 504 && execute) return ERROR_KINDS.SERVER_TIMEOUT;
   return ERROR_KINDS.SERVICE;
 }
 
@@ -76,6 +79,11 @@ export class PushcutClient {
   constructor({ apiKey, request = httpRequest }) {
     if (!apiKey) {
       throw new PushcutError(ERROR_KINDS.NO_KEY, 'No Pushcut API key');
+    }
+    // A key pasted with a line break or a space cannot go in a header: refused
+    // here, before fetch puts it in an error message.
+    if (!/^[\x21-\x7e]+$/.test(apiKey)) {
+      throw new PushcutError(ERROR_KINDS.KEY, 'The Pushcut API key holds invalid characters');
     }
     this.apiKey = apiKey;
     this.request = request;
@@ -91,15 +99,17 @@ export class PushcutClient {
         timeoutMs,
       });
     } catch (err) {
-      throw new PushcutError(ERROR_KINDS.UNREACHABLE, `Pushcut unreachable: ${err.message}`, {
-        cause: err,
-      });
+      // Never err.message: a fetch error may quote the request headers.
+      const reason = err?.cause?.code ?? err?.code ?? err?.name ?? 'Error';
+      const error = new PushcutError(ERROR_KINDS.UNREACHABLE, `Pushcut unreachable (${reason})`);
+      error.timeout = reason === 'TimeoutError' || reason === 'ETIMEDOUT';
+      throw error;
     }
     const { status, body } = response;
     if (status < 200 || status >= 300) {
       const detail = detailOf(body);
       throw new PushcutError(
-        kindOfStatus(status),
+        kindOfStatus(status, path),
         `Pushcut answered HTTP ${status}${detail ? `: ${detail}` : ''}`,
         { status, detail },
       );

@@ -49,13 +49,20 @@ test('each HTTP status has its error kind, with the words of Pushcut', async () 
     [fixture('error-server-timeout'), ERROR_KINDS.SERVER_TIMEOUT],
     [{ status: 500, body: '<html>' }, ERROR_KINDS.SERVICE],
   ];
+  const gateway = new PushcutClient({ apiKey: 'k', request: answering(502, '').request });
+  await assert.rejects(gateway.notifications(), (err) => err.kind === ERROR_KINDS.SERVICE);
   for (const [{ status, body }, kind] of cases) {
     const client = new PushcutClient({ apiKey: 'k', request: answering(status, body).request });
-    await assert.rejects(client.devices(), (err) => {
-      assert.equal(err.kind, kind, `HTTP ${status}`);
-      assert.equal(err.status, status);
-      return true;
-    });
+    // 502 and 504 name the Automation Server on /execute only.
+    const onExecute = [ERROR_KINDS.SERVER_OFFLINE, ERROR_KINDS.SERVER_TIMEOUT].includes(kind);
+    await assert.rejects(
+      onExecute ? client.execute({ shortcut: 'x' }) : client.devices(),
+      (err) => {
+        assert.equal(err.kind, kind, `HTTP ${status}`);
+        assert.equal(err.status, status);
+        return true;
+      },
+    );
   }
   const client = new PushcutClient({
     apiKey: 'k',
