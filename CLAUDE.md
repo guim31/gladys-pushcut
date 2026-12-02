@@ -31,16 +31,17 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: registerHandlers(), shutdown, connect()
+src/app.js                        the handlers: discovery, push button, scene actions, action, widget
+src/pushcut/client.js             Pushcut Web API client (API-Key header, error kinds)
+src/pushcut/http.js               the one network function (fetch), replaced in the tests
+src/devices.js                    one device per Pushcut notification, button/push feature
+src/widgets.js                    the "pushcut" dashboard widget content
+src/texts.js                      every text sent to Gladys, four languages, ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+gladys-assistant-integration.json manifest: config, action, scene actions, widget
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, fake Gladys of the SDK + fake Pushcut (test/helpers)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +260,22 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Pushcut (propre à cette intégration)
+
+- API : `https://api.pushcut.io/v1`, en-tête `API-Key`, description OpenAPI publique
+  (`https://api.pushcut.io/openapi.yaml`, ses `$ref` relatifs se lisent aussi). `GET /devices` (appareils iOS),
+  `GET /notifications` (`[{ id, title }]`, `id` = le **nom** de la notification), `POST /notifications/{nom}`
+  (surcharges : `text`, `title`, `input`, `defaultAction`, `image`, `sound`, `devices`…), `POST /execute`
+  (`shortcut` ou `homekit`, `input`, `timeout` en secondes ou `nowait`, `serverId`) : 502 = serveur
+  d'automatisation arrêté, 504 = pas de réponse à temps. Une mauvaise clé répond 401
+  `{"error":"Invalid API-Key provided."}` (vérifié le 02/12/2026, seul appel réel possible sans compte).
+- Une notification n'a pas d'autre identifiant que son nom : renommée dans l'appli, c'est un nouvel appareil.
+- **Choisir dans une liste lue à l'API** n'est possible dans une action de scène ou un réglage de widget que par
+  `source: "devices"` : d'où un appareil par notification, avec un bouton `button/push` (envoi sans surcharge),
+  et le paramètre `NOTIFICATION` qui garde le nom. Le widget pointe ces boutons par `device_feature`.
+- Le bouton « Lancer un raccourci » du widget ouvre un formulaire (`fields`) : `gladys_version >=5.2.0`.
+- Pas de minuteur : la clé est vérifiée au démarrage, à la configuration, à l'affichage du widget (au plus toutes
+  les 10 min) et par chaque appel ; le statut de connexion n'est republié qu'au changement.
+- Pistes : actions en ligne Pushcut (`/subscriptions`) vers un webhook Gladys Plus ; annulation d'une notification
+  programmée (`delay`, offre payante).

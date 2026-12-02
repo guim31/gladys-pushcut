@@ -30,6 +30,12 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles: the Pushcut API key, stored by Gladys in the
+integration configuration (a `secret` field) and sent only to
+`https://api.pushcut.io` in the `API-Key` header, never in a URL nor in the
+logs. Nothing is written under `/data`. The container only opens outgoing
+HTTPS connections to `api.pushcut.io`; it listens on no port.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the Pushcut service and apps.

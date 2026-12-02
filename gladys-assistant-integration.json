@@ -1,177 +1,568 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Pushcut",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Pushcut notifications and iOS shortcuts launched from Gladys scenes and the dashboard.",
+    "fr": "Notifications Pushcut et raccourcis iOS lancés depuis les scènes et le tableau de bord de Gladys.",
+    "de": "Pushcut-Benachrichtigungen und iOS-Kurzbefehle aus Gladys-Szenen und dem Dashboard.",
+    "es": "Notificaciones Pushcut y atajos de iOS lanzados desde las escenas y el panel de Gladys."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-pushcut:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-pushcut/main/cover.png",
+  "categories": ["notifications", "services"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect Pushcut",
+        "fr": "Connecter Pushcut",
+        "de": "Pushcut verbinden",
+        "es": "Conectar Pushcut"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "In the Pushcut app on the iPhone, open Account, then copy an API key. Define your notifications in the app: they appear in Discovery, one device each.",
+        "fr": "Dans l'appli Pushcut de l'iPhone, ouvrez Compte, puis copiez une clé d'API. Définissez vos notifications dans l'appli : elles apparaissent dans Découverte, un appareil chacune.",
+        "de": "Öffne in der Pushcut-App auf dem iPhone Konto und kopiere einen API-Schlüssel. Lege deine Benachrichtigungen in der App an: Jede erscheint unter Entdecken als eigenes Gerät.",
+        "es": "En la aplicación Pushcut del iPhone, abra Cuenta y copie una clave de API. Defina sus notificaciones en la aplicación: aparecen en la pestaña Descubrir, un dispositivo cada una."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.pushcut.io/",
+          "label": {
+            "en": "Pushcut website",
+            "fr": "Site de Pushcut",
+            "de": "Pushcut-Website",
+            "es": "Sitio web de Pushcut"
+          }
+        },
+        {
+          "url": "https://www.pushcut.io/webapi",
+          "label": {
+            "en": "Pushcut Web API",
+            "fr": "API web de Pushcut",
+            "de": "Pushcut-Web-API",
+            "es": "API web de Pushcut"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "API key",
+        "fr": "Clé d'API",
+        "de": "API-Schlüssel",
+        "es": "Clave de API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Pushcut app → Account → API keys. Stored by Gladys, never written in the logs.",
+        "fr": "Appli Pushcut → Compte → Clés d'API. Conservée par Gladys, jamais écrite dans les journaux.",
+        "de": "Pushcut-App → Konto → API-Schlüssel. Von Gladys gespeichert, nie in die Protokolle geschrieben.",
+        "es": "Aplicación Pushcut → Cuenta → Claves de API. La guarda Gladys, nunca se escribe en los registros."
+      },
+      "placeholder": {
+        "en": "Key from the Pushcut app",
+        "fr": "Clé de l'appli Pushcut",
+        "de": "Schlüssel aus der Pushcut-App",
+        "es": "Clave de la aplicación Pushcut"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the integration texts",
+        "fr": "Langue des textes de l'intégration",
+        "de": "Sprache der Texte der Integration",
+        "es": "Idioma de los textos de la integración"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Used for the errors of the scene actions and the name of the send buttons.",
+        "fr": "Pour les erreurs des actions de scène et le nom des boutons d'envoi.",
+        "de": "Für die Fehler der Szenenaktionen und den Namen der Sende-Schaltflächen.",
+        "es": "Para los errores de las acciones de escena y el nombre de los botones de envío."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "test_connection",
+      "label": {
+        "en": "Check the key",
+        "fr": "Vérifier la clé",
+        "de": "Schlüssel prüfen",
+        "es": "Comprobar la clave"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
+      "description": {
+        "en": "Checks the API key and lists the iOS devices and the notifications of the account.",
+        "fr": "Vérifie la clé d'API et liste les appareils iOS et les notifications du compte.",
+        "de": "Prüft den API-Schlüssel und listet die iOS-Geräte und Benachrichtigungen des Kontos auf.",
+        "es": "Comprueba la clave de API y muestra los dispositivos iOS y las notificaciones de la cuenta."
+      },
+      "timeout_seconds": 30
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "send_notification",
+      "label": {
+        "en": "Send a Pushcut notification",
+        "fr": "Envoyer une notification Pushcut",
+        "de": "Pushcut-Benachrichtigung senden",
+        "es": "Enviar una notificación Pushcut"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Sends a notification defined in the Pushcut app; the fields filled in replace its texts.",
+        "fr": "Envoie une notification définie dans l'appli Pushcut ; les champs remplis remplacent ses textes.",
+        "de": "Sendet eine in der Pushcut-App angelegte Benachrichtigung; ausgefüllte Felder ersetzen ihre Texte.",
+        "es": "Envía una notificación definida en la aplicación Pushcut; los campos rellenados sustituyen sus textos."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "notification",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Notification",
+            "fr": "Notification",
+            "de": "Benachrichtigung",
+            "es": "Notificación"
+          },
+          "description": {
+            "en": "The Pushcut notifications added in Discovery.",
+            "fr": "Les notifications Pushcut ajoutées dans Découverte.",
+            "de": "Die unter Entdecken hinzugefügten Pushcut-Benachrichtigungen.",
+            "es": "Las notificaciones Pushcut añadidas en la pestaña Descubrir."
+          },
           "required": true
-        }
-      ],
-      "outputs": [
+        },
         {
-          "key": "signalled",
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title (optional)",
+            "fr": "Titre (facultatif)",
+            "de": "Titel (optional)",
+            "es": "Título (opcional)"
+          },
+          "placeholder": {
+            "en": "Title of the app",
+            "fr": "Titre de l'appli",
+            "de": "Titel aus der App",
+            "es": "Título de la aplicación"
+          },
+          "required": false
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text (optional)",
+            "fr": "Texte (facultatif)",
+            "de": "Text (optional)",
+            "es": "Texto (opcional)"
+          },
+          "placeholder": {
+            "en": "Text of the app",
+            "fr": "Texte de l'appli",
+            "de": "Text aus der App",
+            "es": "Texto de la aplicación"
+          },
+          "required": false
+        },
+        {
+          "key": "input",
+          "type": "string",
+          "label": {
+            "en": "Input of the actions (optional)",
+            "fr": "Entrée des actions (facultative)",
+            "de": "Eingabe der Aktionen (optional)",
+            "es": "Entrada de las acciones (opcional)"
+          },
+          "description": {
+            "en": "Passed to the shortcut or the action run from the notification.",
+            "fr": "Transmise au raccourci ou à l'action lancée depuis la notification.",
+            "de": "Wird an den Kurzbefehl oder die Aktion der Benachrichtigung übergeben.",
+            "es": "Se pasa al atajo o a la acción lanzada desde la notificación."
+          },
+          "required": false
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link opened on tap (optional)",
+            "fr": "Lien ouvert au toucher (facultatif)",
+            "de": "Link beim Antippen (optional)",
+            "es": "Enlace abierto al tocar (opcional)"
+          },
+          "placeholder": {
+            "en": "https://…",
+            "fr": "https://…",
+            "de": "https://…",
+            "es": "https://…"
+          },
+          "required": false
+        },
+        {
+          "key": "image",
+          "type": "string",
+          "label": {
+            "en": "Image (optional)",
+            "fr": "Image (facultative)",
+            "de": "Bild (optional)",
+            "es": "Imagen (opcional)"
+          },
+          "description": {
+            "en": "Address of an image, or the name of an image imported in Pushcut.",
+            "fr": "Adresse d'une image, ou nom d'une image importée dans Pushcut.",
+            "de": "Adresse eines Bildes oder Name eines in Pushcut importierten Bildes.",
+            "es": "Dirección de una imagen o nombre de una imagen importada en Pushcut."
+          },
+          "required": false
+        },
+        {
+          "key": "sound",
+          "type": "select",
+          "label": {
+            "en": "Sound (optional)",
+            "fr": "Son (facultatif)",
+            "de": "Ton (optional)",
+            "es": "Sonido (opcional)"
+          },
+          "description": {
+            "en": "Empty: the sound chosen in the app.",
+            "fr": "Vide : le son choisi dans l'appli.",
+            "de": "Leer: der in der App gewählte Ton.",
+            "es": "Vacío: el sonido elegido en la aplicación."
+          },
+          "required": false,
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "en": "No sound",
+                "fr": "Aucun son",
+                "de": "Kein Ton",
+                "es": "Sin sonido"
+              }
+            },
+            {
+              "value": "vibrateOnly",
+              "label": {
+                "en": "Vibrate only",
+                "fr": "Vibreur seulement",
+                "de": "Nur vibrieren",
+                "es": "Solo vibración"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System sound",
+                "fr": "Son du système",
+                "de": "Systemton",
+                "es": "Sonido del sistema"
+              }
+            },
+            {
+              "value": "subtle",
+              "label": {
+                "en": "Subtle",
+                "fr": "Discret",
+                "de": "Dezent",
+                "es": "Discreto"
+              }
+            },
+            {
+              "value": "question",
+              "label": {
+                "en": "Question",
+                "fr": "Question",
+                "de": "Frage",
+                "es": "Pregunta"
+              }
+            },
+            {
+              "value": "jobDone",
+              "label": {
+                "en": "Job done",
+                "fr": "Tâche terminée",
+                "de": "Aufgabe erledigt",
+                "es": "Tarea terminada"
+              }
+            },
+            {
+              "value": "problem",
+              "label": {
+                "en": "Problem",
+                "fr": "Problème",
+                "de": "Problem",
+                "es": "Problema"
+              }
+            },
+            {
+              "value": "loud",
+              "label": {
+                "en": "Loud",
+                "fr": "Fort",
+                "de": "Laut",
+                "es": "Fuerte"
+              }
+            },
+            {
+              "value": "lasers",
+              "label": {
+                "en": "Lasers",
+                "fr": "Lasers",
+                "de": "Laser",
+                "es": "Láseres"
+              }
+            }
+          ]
+        },
+        {
+          "key": "devices",
+          "type": "string",
+          "label": {
+            "en": "Only these iOS devices (optional)",
+            "fr": "Seulement ces appareils iOS (facultatif)",
+            "de": "Nur diese iOS-Geräte (optional)",
+            "es": "Solo estos dispositivos iOS (opcional)"
+          },
+          "description": {
+            "en": "Names as in Pushcut, separated by commas. Empty: every device.",
+            "fr": "Noms comme dans Pushcut, séparés par des virgules. Vide : tous les appareils.",
+            "de": "Namen wie in Pushcut, durch Kommas getrennt. Leer: alle Geräte.",
+            "es": "Nombres como en Pushcut, separados por comas. Vacío: todos los dispositivos."
+          },
+          "required": false
+        }
+      ]
+    },
+    {
+      "key": "run_shortcut",
+      "label": {
+        "en": "Run a Pushcut shortcut",
+        "fr": "Lancer un raccourci Pushcut",
+        "de": "Pushcut-Kurzbefehl starten",
+        "es": "Ejecutar un atajo de Pushcut"
+      },
+      "description": {
+        "en": "Runs a Shortcut or a HomeKit scene on the Pushcut Automation Server.",
+        "fr": "Lance un raccourci ou une scène HomeKit sur le serveur d'automatisation Pushcut.",
+        "de": "Startet einen Kurzbefehl oder eine HomeKit-Szene auf dem Pushcut-Automation-Server.",
+        "es": "Ejecuta un atajo o una escena HomeKit en el servidor de automatización de Pushcut."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "kind",
+          "type": "select",
+          "label": {
+            "en": "What to run",
+            "fr": "Quoi lancer",
+            "de": "Was starten",
+            "es": "Qué ejecutar"
+          },
+          "required": true,
+          "default": "shortcut",
+          "options": [
+            {
+              "value": "shortcut",
+              "label": {
+                "en": "Shortcut",
+                "fr": "Raccourci",
+                "de": "Kurzbefehl",
+                "es": "Atajo"
+              }
+            },
+            {
+              "value": "homekit",
+              "label": {
+                "en": "HomeKit scene",
+                "fr": "Scène HomeKit",
+                "de": "HomeKit-Szene",
+                "es": "Escena HomeKit"
+              }
+            }
+          ]
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          },
+          "description": {
+            "en": "Exactly as in the Shortcuts app or in Home.",
+            "fr": "Exactement comme dans l'appli Raccourcis ou dans Maison.",
+            "de": "Genau wie in der Kurzbefehle-App oder in Home.",
+            "es": "Exactamente como en la aplicación Atajos o en Casa."
+          },
+          "required": true
+        },
+        {
+          "key": "input",
+          "type": "string",
+          "label": {
+            "en": "Input (optional)",
+            "fr": "Entrée (facultative)",
+            "de": "Eingabe (optional)",
+            "es": "Entrada (opcional)"
+          },
+          "description": {
+            "en": "Text passed to the shortcut.",
+            "fr": "Texte transmis au raccourci.",
+            "de": "Text, der an den Kurzbefehl übergeben wird.",
+            "es": "Texto que se pasa al atajo."
+          },
+          "required": false
+        },
+        {
+          "key": "server",
+          "type": "string",
+          "label": {
+            "en": "Automation Server (optional)",
+            "fr": "Serveur d'automatisation (facultatif)",
+            "de": "Automation-Server (optional)",
+            "es": "Servidor de automatización (opcional)"
+          },
+          "description": {
+            "en": "Name of the device running it, if you have several. Empty: the active one.",
+            "fr": "Nom de l'appareil qui le fait tourner, si vous en avez plusieurs. Vide : celui qui est actif.",
+            "de": "Name des Geräts, auf dem er läuft, falls du mehrere hast. Leer: der aktive.",
+            "es": "Nombre del dispositivo que lo ejecuta, si tiene varios. Vacío: el activo."
+          },
+          "required": false
+        },
+        {
+          "key": "wait",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Wait for the result (20 s at most)",
+            "fr": "Attendre le résultat (20 s au plus)",
+            "de": "Auf das Ergebnis warten (höchstens 20 s)",
+            "es": "Esperar el resultado (20 s como máximo)"
+          },
+          "description": {
+            "en": "Off: Pushcut queues the request and the scene goes on at once.",
+            "fr": "Désactivé : Pushcut met la demande en file et la scène continue aussitôt.",
+            "de": "Aus: Pushcut stellt die Anfrage in die Warteschlange und die Szene läuft sofort weiter.",
+            "es": "Desactivado: Pushcut pone la solicitud en cola y la escena continúa de inmediato."
+          },
+          "required": false,
+          "default": true
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "pushcut",
+      "label": {
+        "en": "Pushcut",
+        "fr": "Pushcut",
+        "de": "Pushcut",
+        "es": "Pushcut"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Account state, buttons sending your notifications and a shortcut launcher.",
+        "fr": "État du compte, boutons envoyant vos notifications et lanceur de raccourcis.",
+        "de": "Kontostatus, Schaltflächen für deine Benachrichtigungen und ein Kurzbefehl-Starter.",
+        "es": "Estado de la cuenta, botones que envían sus notificaciones y lanzador de atajos."
+      },
+      "icon": "bell",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "notifications",
+          "type": "multi_select",
+          "source": "devices",
+          "label": {
+            "en": "Notification buttons (3 at most)",
+            "fr": "Boutons de notification (3 au plus)",
+            "de": "Benachrichtigungs-Schaltflächen (höchstens 3)",
+            "es": "Botones de notificación (3 como máximo)"
+          },
+          "required": false
+        },
+        {
+          "key": "show_status",
+          "type": "boolean",
+          "label": {
+            "en": "Show the account state",
+            "fr": "Afficher l'état du compte",
+            "de": "Kontostatus anzeigen",
+            "es": "Mostrar el estado de la cuenta"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_shortcut_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the shortcut button",
+            "fr": "Afficher le bouton de raccourci",
+            "de": "Kurzbefehl-Schaltfläche anzeigen",
+            "es": "Mostrar el botón de atajo"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
